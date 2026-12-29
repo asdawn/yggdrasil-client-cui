@@ -1,0 +1,8 @@
+/cui
+/cui.test
+__pycache__/
+*.pyc
+*.log
+/builds/
+savedb/
+*.exe
