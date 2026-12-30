@@ -87,14 +87,10 @@ func (g *game) create() {
 	b.Str(4, name)
 	b.U8(5, contract.TrackNormal)
 	b.U8(6, 0)
-	// Look 1 is shared by the knight and wizard. Look 3 is the elf.
-	look, sex := uint32(1), byte(1)
-	if g.job == 3 {
-		look, sex = 3, 2
-	}
-	b.U32(7, look)
-	b.U8(8, sex)
-	b.U32(9, uint32(g.job))
+	card := starters[g.job-1]
+	b.U32(7, card.look)
+	b.U8(8, card.sex)
+	b.U32(9, card.job)
 	g.page = "loading"
 	g.send(wire.MsgCreate, &b)
 }
@@ -256,6 +252,9 @@ func (g *game) attack(slot int) {
 	if slot == 0 && g.chase {
 		g.halt(true)
 		g.note("已停止追击")
+		return
+	}
+	if slot < 0 || slot > len(skills[g.hero.job]) {
 		return
 	}
 	if slot > 0 && g.known&(1<<(slot-1)) == 0 {

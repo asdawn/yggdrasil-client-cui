@@ -14,15 +14,35 @@ import (
 )
 
 type character struct {
-	id         int64
-	name       string
-	job, level int
-	town       string
-	noa        int
+	id               int64
+	name             string
+	job, level, look int
+	town             string
+	noa              int
 }
 
-var jobs = map[int]string{1: "战士", 2: "法师", 3: "弓手", 90: "英灵"}
-var skills = map[int][4]string{1: {"裂斩", "旋风扫", "跃斩"}, 2: {"火球", "雷爆", "流星", "冰陨"}, 3: {"穿云箭", "箭雨", "凝神射击"}, 90: {"连斩", "", "", "月弧"}}
+// Card numbers are one-based UI choices, not wire job IDs.
+var starters = [...]struct {
+	title, town string
+	job, look   uint32
+	sex         byte
+}{
+	{"圣骑士", "迈锡尼", 1, 1, 1},
+	{"法师", "奥瑟兰", 2, 1, 1},
+	{"精灵弓手", "艾露森", 3, 3, 2},
+	{"神官", "迈锡尼", 4, 2, 2},
+	{"刺客", "艾露森", 5, 1, 1},
+	{"女剑士", "迈锡尼", 1, 2, 2},
+}
+
+var skills = map[int][6]string{
+	1:  {"裂斩", "旋风扫", "跃斩", "战吼", "裂地斩", "圣裁"},
+	2:  {"火球", "雷爆", "流星", "冰陨", "烈焰风暴", "霜之新星"},
+	3:  {"穿云箭", "箭雨", "凝神射击", "风之步", "贯心箭", "疾风连射"},
+	4:  {"圣击", "守护契约", "净水", "庇护", "晨祷", "群体祝福"},
+	5:  {"划影", "烟幕", "错步", "追记", "断章", "归鞘"},
+	90: {"连斩", "穿步", "回锋", "月弧", "返身", "星辉觉醒"},
+}
 
 type peer struct {
 	point
@@ -247,7 +267,7 @@ func (g *game) update(m message) {
 			return
 		}
 		if f.n(6) == 1 {
-			g.roster = append(g.roster, character{f.q(7), f.str(9), f.n(14), f.n(15), f.str(18), f.n(23)})
+			g.roster = append(g.roster, character{f.q(7), f.str(9), f.n(14), f.n(15), f.n(12), f.str(18), f.n(23)})
 		}
 		if f.n(5)+1 < f.n(4) {
 			g.requestRoster(f.n(5) + 1)
@@ -263,7 +283,7 @@ func (g *game) update(m message) {
 		}
 		if g.quick {
 			if len(g.roster) == 0 {
-				g.name = "行者"
+				g.name = "行者" + randomID()[:8]
 				g.create()
 			} else {
 				g.quick = false

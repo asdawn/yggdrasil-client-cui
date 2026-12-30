@@ -187,7 +187,7 @@ func (g *game) exits() []destination {
 	if dataspec.Town(g.key) {
 		out := []destination{{"北门 · 出城", point{48, 57}, 0}}
 		if g.key == "royalia" {
-			return append(out, destination{"精灵主城", point{3, 28}, 0}, destination{"魔法城", point{92, 28}, 0})
+			return append(out, destination{"艾露森", point{3, 28}, 0}, destination{"奥瑟兰", point{92, 28}, 0})
 		}
 		return append(out, destination{"迈锡尼", point{48, 3}, 0})
 	}

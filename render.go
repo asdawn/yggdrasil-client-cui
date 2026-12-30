@@ -112,7 +112,7 @@ func (buf *renderer) draw(s tcell.Screen, g *game) {
 
 func (c canvas) entrance(g *game) {
 	mode := map[string]string{"demo": "临时世界  /  退出后清除", "save": "本机世界  /  自动存档", "online": "联机世界  /  " + g.addr}[g.mode]
-	c.bar(0, 0, c.w, header, "  遗迹传说    /    "+mode)
+	c.bar(0, 0, c.w, header, "  遗迹传说  Beta 1    /    "+mode)
 	y := (c.h - 22) / 2
 	for i, s := range []string{
 		"      /\\             /\\      ",
@@ -140,18 +140,19 @@ func (c canvas) entrance(g *game) {
 	case "home":
 		if g.mode == "demo" {
 			c.mid(y, dim, "选择职业，直接开始临时冒险")
-			for i, s := range []string{"1    战士     迈锡尼   ", "2    法师     魔法城   ", "3    弓手     精灵主城 "} {
+			for i, card := range starters {
+				s := fmt.Sprintf("%d    %s    ·    %s", i+1, card.title, card.town)
 				if i+1 == g.job {
 					s += "         Enter"
 				}
-				row(2+i, s, i+1 == g.job)
+				row(1+i, s, i+1 == g.job)
 			}
 		} else {
 			c.mid(y+1, mint, "欢迎归来")
 			row(3, "Enter    登录账号", true)
 			row(4, "R        注册新账号", false)
 		}
-		c.mid(y+6, dim, "L 登录     R 注册     Q 退出")
+		c.mid(y+8, dim, "L 登录     R 注册     Q 退出")
 		if g.mode == "online" {
 			c.mid(y+7, dim, "此连接使用明文 TCP，仅连接可信的测试服。")
 		}
@@ -172,13 +173,13 @@ func (c canvas) entrance(g *game) {
 		c.mid(y+6, dim, "Enter 下一项或提交    Tab 切换    Esc 返回")
 	case "create":
 		c.mid(y, gold, "创建角色    /    ← → 切换职业")
-		row(2, "职    业    "+jobs[g.job]+"    "+[]string{"", "迈锡尼", "魔法城", "精灵主城"}[g.job], false)
+		row(2, "职    业    "+starters[g.job-1].title+"    "+starters[g.job-1].town, false)
 		row(4, "姓    名    "+g.name+"_", true)
 		c.mid(y+6, dim, "Enter 创建    Esc 返回名册")
 	case "roster":
 		y -= 2
 		for i, p := range g.roster {
-			label := fmt.Sprintf("Lv.%-3d  %s  %s", p.level, roleTitle(p.job, p.noa), p.name)
+			label := fmt.Sprintf("Lv.%-3d  %s  %s", p.level, roleTitle(p, p.noa), p.name)
 			row(i, label, i == g.cursor)
 		}
 		if len(g.roster) < 8 {
@@ -230,7 +231,7 @@ func (c canvas) field(g *game) {
 		}
 		c.text(2, bottom+1+j, c.w-4, st, s)
 	}
-	c.bar(0, c.h-2, c.w, header, "  WASD 移动   G 导航   Tab 选敌   空格 追击   1–4 技能   F 拾取   X 停止")
+	c.bar(0, c.h-2, c.w, header, "  WASD 移动   G 导航   Tab 选敌   空格 追击   1–6 技能   F 拾取   X 停止")
 	c.text(2, c.h-1, c.w-3, dim, "I 背包  C 属性  E 交互  P 队伍  Enter 聊天  M 地图  ? 帮助  Esc 菜单")
 	if g.panel == "map" {
 		c.bar(0, c.h-2, c.w, focus, fmt.Sprintf("  落点 %d,%d   层 %d   方向键移动   PgUp/PgDn 横移   Tab 桥层", g.aim.x, g.aim.y, g.aimFloor))
@@ -249,7 +250,7 @@ func (c canvas) status(g *game, x, w, bottom int) {
 			c.text(x, y, w, style, s)
 		}
 	}
-	put(2, gold, fmt.Sprintf("%s Lv.%d  %s", roleTitle(g.hero.job, g.noa), g.level, g.hero.name))
+	put(2, gold, fmt.Sprintf("%s Lv.%d  %s", roleTitle(g.hero, g.noa), g.level, g.hero.name))
 	meter := func(y int, label string, value, full int64, st tcell.Style) {
 		n := max(0, min(10, int(value*10/max(1, full))))
 		put(y, dim, label+" "+strings.Repeat("─", 10))
@@ -419,11 +420,20 @@ func (g *game) tile(p point) (rune, tcell.Style) {
 	return '.', path
 }
 
-func roleTitle(job, noa int) string {
+func roleTitle(p character, noa int) string {
 	if noa == 2 {
 		return "无职"
 	}
-	return jobs[job]
+	if p.job == 90 {
+		return "英灵"
+	}
+	if p.job == 1 && p.look == 2 {
+		return starters[5].title
+	}
+	if p.job >= 1 && p.job <= 5 {
+		return starters[p.job-1].title
+	}
+	return "旅人"
 }
 
 func (c canvas) overlay(g *game) {
@@ -448,7 +458,7 @@ func (c canvas) overlay(g *game) {
 			"PgUp  出城或西行             PgDn  下一个出口",
 			"E  交互或交猎证              F  走近并拾取一件",
 			"Tab  选择敌人                空格  连续普攻，再按停止",
-			"1–4  对目标施放一次技能      J / K  生命药 / 法力药",
+			"1–6  对目标施放一次技能      J / K  生命药 / 法力药",
 			"I  背包、换装、修理    T  药商询价    C  加点",
 			"P  队伍    Enter  聊天       V  日志    Esc  返回",
 			"",

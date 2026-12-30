@@ -64,6 +64,19 @@ func await(t *testing.T, g *game, label string, ready func() bool) {
 	t.Log(label, g.key, g.here, g.floor)
 }
 
+func TestStarterCards(t *testing.T) {
+	for i, town := range []string{"royalia", "arcana", "sylvan", "royalia", "sylvan", "royalia"} {
+		t.Run(starters[i].title, func(t *testing.T) {
+			g := online(t)
+			typeText(g, string(rune('1'+i)))
+			await(t, g, "创建并进入出生城", func() bool { return g.page == "play" && g.key != "" && len(g.bag) > 0 })
+			if g.key != town || g.hero.job != int(starters[i].job) || g.hero.look != int(starters[i].look) || roleTitle(g.hero, g.noa) != starters[i].title || g.hero.level != 1 {
+				t.Fatalf("card %d: %+v on %s", i+1, g.hero, g.key)
+			}
+		})
+	}
+}
+
 func TestPublicWorld(t *testing.T) {
 	g := online(t)
 	press(g, tcell.KeyEnter)

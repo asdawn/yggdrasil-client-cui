@@ -89,10 +89,10 @@ func (g *game) keypress(e *tcell.EventKey) {
 	case "home":
 		if g.mode == "demo" {
 			if k == tcell.KeyDown {
-				g.job = g.job%3 + 1
+				g.job = g.job%len(starters) + 1
 			}
 			if k == tcell.KeyUp {
-				g.job = (g.job+1)%3 + 1
+				g.job = (g.job+len(starters)-2)%len(starters) + 1
 			}
 		}
 		switch {
@@ -102,8 +102,8 @@ func (g *game) keypress(e *tcell.EventKey) {
 			g.page = "login"
 		case r == 'r':
 			g.page = "register"
-		case g.mode == "demo" && (k == tcell.KeyEnter || r >= '1' && r <= '3'):
-			if r >= '1' && r <= '3' {
+		case g.mode == "demo" && (k == tcell.KeyEnter || r >= '1' && r <= '6'):
+			if r >= '1' && r <= '6' {
 				g.job = int(r - '0')
 			}
 			g.login(true, true)
@@ -151,9 +151,9 @@ func (g *game) keypress(e *tcell.EventKey) {
 	case "create":
 		switch k {
 		case tcell.KeyLeft:
-			g.job = (g.job+1)%3 + 1
+			g.job = (g.job+len(starters)-2)%len(starters) + 1
 		case tcell.KeyRight, tcell.KeyTab:
-			g.job = g.job%3 + 1
+			g.job = g.job%len(starters) + 1
 		case tcell.KeyEnter:
 			g.create()
 		default:
@@ -218,7 +218,7 @@ func (g *game) playKey(e *tcell.EventKey) {
 			g.interact()
 		case ' ':
 			g.attack(0)
-		case '1', '2', '3', '4':
+		case '1', '2', '3', '4', '5', '6':
 			g.attack(int(r - '0'))
 		case 'j':
 			g.useMedicine(1)
